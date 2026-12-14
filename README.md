@@ -4,6 +4,8 @@ Nightshift is a phone-based breathing signal research prototype for supervised a
 
 **Suspect an overdose? Call emergency services immediately and stay with the person.** Nightshift is not a medical device. Test only with consenting sober adults. Infants are outside its scope. Clinical performance, real phone detection, and notification latency require separate measurements.
 
+- [Live practice app](https://nightshift-practice.onrender.com/) · [Synthetic replay](https://nightshift-practice.onrender.com/demo/)
+- [Hosted smoke test](https://github.com/rahulgunwanistudy-2005/NightShift/actions/runs/49380578461)
 - [NightShift source repository](https://github.com/rahulgunwanistudy-2005/NightShift)
 - [Passing GitHub Actions run](https://github.com/rahulgunwanistudy-2005/NightShift/actions/runs/49369621622)
 - [Testing and measured results](TESTING.md)
