@@ -270,14 +270,19 @@ def make_app(database=None, push=None, clock=time.time, background=True):
                 entering_amber = body.state == 'amber' and row['state'] != 'amber'
                 if entering_red or leaving_red:
                     await event(connection, row, now, 'red_enter' if entering_red else 'red_exit', reason=body.reason)
-                incident = uuid.uuid4().hex if entering_red else row['incident']
+                same_incident = (
+                    entering_red and row['alarm_level'] == 2 and not row['acknowledged']
+                    and row['red_since'] is not None and now - row['red_since'] <= 60
+                )
+                new_incident = entering_red and not same_incident
+                incident = uuid.uuid4().hex if new_incident else row['incident']
                 await connection.execute(
                     '''UPDATE sessions SET state=$2,reason=$3,rate=$4,quality=$5,gap_s=$6,sequence=$7,
                        incident=$8,red_since=$9,alarm_level=$10,acknowledged=$11,amber_since=$12,amber_sent=$13
                        WHERE id=$1''',
                     row['id'], body.state, body.reason, body.rate, body.quality, body.gap_s, body.sequence,
-                    incident, now if entering_red else row['red_since'], 0 if entering_red else row['alarm_level'],
-                    0 if entering_red else row['acknowledged'], now if entering_amber else row['amber_since'],
+                    incident, now if new_incident else row['red_since'], 0 if new_incident else row['alarm_level'],
+                    0 if new_incident else row['acknowledged'], now if entering_amber else row['amber_since'],
                     0 if entering_amber else row['amber_sent'],
                 )
             current = await connection.one('SELECT * FROM sessions WHERE id=$1', row['id'])

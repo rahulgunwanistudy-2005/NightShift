@@ -5,7 +5,6 @@
   onMount(() => {
     const region = new URL(location.href).searchParams.get('call');
     if (region === '911' || region === '112') emergency = region;
-    else if (navigator.language.toLowerCase() === 'en-us') emergency = '911';
   });
 </script>
 

@@ -149,3 +149,13 @@ th { color: var(--muted); font-weight: 500; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0s !important; }
 }
+
+.placement-picture { min-height: 135px; max-width: 435px; position: relative; margin-bottom: 14px; border: 1px solid var(--line); background: #101714; color: #b6c9bc; font: 11px var(--mono); }
+.placement-bed { position: absolute; inset: 14px auto 14px 16px; width: 43%; border: 1px solid #64786b; display: grid; align-content: center; gap: 8px; padding: 12px; }
+.placement-bed i { width: 26px; height: 12px; border: 1px solid #7a8e80; }
+.placement-bed span { width: fit-content; }
+.placement-phone { position: absolute; top: 22px; right: 16px; display: grid; justify-items: center; gap: 8px; border: 1px solid #64786b; padding: 8px; color: var(--trace); }
+.placement-phone i { width: 18px; height: 33px; border: 1px solid currentColor; border-radius: 3px; }
+.placement-distance { position: absolute; top: 48px; right: 24%; color: var(--trace); text-align: center; width: 26%; border-bottom: 1px dashed #6fa57d; padding-bottom: 3px; white-space: nowrap; }
+.bed-phone .placement-bed { width: calc(100% - 32px); }
+.bed-phone .placement-phone { right: 31px; border-color: transparent; background: #101714; }

@@ -9,3 +9,7 @@
 | 2 | Kept Web Push and contact escalation. Left SMS and automatic carrier sweep out of this iteration. Carrier selection is manual. Contact notification's emergency action opens a localized call link because support for dialer activation from push actions varies. |
 | 3 | Made the replay deterministic and independent of the API. The available fixture is explicitly synthetic. Lab exports store the projected 20 Hz signal by user action, while the observer and report APIs receive timestamps and summary metrics only. |
 | 4 | Used the U.S. and India emergency numbers with a region selector in monitor setup. Device fixtures, handset CPU and overnight performance require physical tests. |
+
+The core and notification service were saved in [the engine and API commit](https://github.com/rahulgunwanistudy-2005/NightShift/commit/d717ec275593f2ef8df42358dd12f807a6e27cf2e34d1f9913f9db34fb49fa7e). The PWA, lab and first submission draft were saved in [the app commit](https://github.com/rahulgunwanistudy-2005/NightShift/commit/b1e4e381bdf424b4e9a46f6bcf490c5bf1b8087e340f412ea3a664e803a505dc). The first GitHub Actions job failed to fetch the event SHA. CI now checks out the triggering ref by name.
+
+Vercel’s import is ready for account sign-in. The always-on API deployment needs a Supabase PostgreSQL URI and the Render billing setup for the selected instance. Web Push needs server-side VAPID keys. The local simulation uses a recording push provider.

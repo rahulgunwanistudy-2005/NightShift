@@ -179,6 +179,37 @@ def test_forged_endpoint_is_rejected_and_observer_taps_are_recorded(services):
         assert 'lab_hold_start' in {event['kind'] for event in report(client, session)['events']}
 
 
+def test_red_reentry_within_the_first_minute_keeps_original_deadline(services):
+    database, push, clock = services
+    with TestClient(make_app(database, push, clock, False)) as client:
+        session = setup(client)
+        beat(client, session, 0)
+        drain(client, database, push, clock)
+        clock.now += 20
+        beat(client, session, 1, 'green')
+        clock.now += 20
+        beat(client, session, 2)
+        drain(client, database, push, clock)
+        assert [payload['kind'] for _, payload in push.sent] == ['red']
+        clock.now += 20
+        beat(client, session, 3)
+        drain(client, database, push, clock)
+        assert [payload['kind'] for _, payload in push.sent] == ['red', 'contact']
+
+
+def test_caretaker_stream_is_role_limited_and_reports_ended_session(services):
+    database, push, clock = services
+    with TestClient(make_app(database, push, clock, False)) as client:
+        session = setup(client)
+        beat(client, session, 0, 'green')
+        ended = client.post(f"/sessions/{session['id']}/end", headers=header(session['tokens']['monitor']))
+        assert ended.status_code == 200
+        assert client.get('/watch/stream', headers=header(session['tokens']['contact'])).status_code == 403
+        response = client.get('/watch/stream', headers=header(session['tokens']['watch']))
+        assert response.headers['content-type'].startswith('text/event-stream')
+        assert '"ended_at": 1000000.0' in response.text
+
+
 @pytest.mark.skipif(not os.getenv('NIGHTSHIFT_TEST_DATABASE_URL'), reason='PostgreSQL test service unavailable')
 def test_postgres_round_trip():
     database = Database(os.environ['NIGHTSHIFT_TEST_DATABASE_URL'])

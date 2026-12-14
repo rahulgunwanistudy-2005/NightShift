@@ -54,9 +54,9 @@ Rahul Gunwani is the sole entrant. The project was developed with AI coding assi
 
 - [ ] Red-state monitoring screenshot with synthetic or physical provenance visible.
 - [ ] Real caretaker push screenshot after the two-phone pass.
-- [ ] Lab report screenshot with its dataset name visible.
-- [ ] Rendered architecture diagram.
-- [ ] Thumbnail with “10 s gap” and an explicit replay label if using synthetic footage.
+- [x] Lab report graphic with synthetic dataset name visible.
+- [x] Rendered architecture diagram.
+- [x] Thumbnail with “10 s gap” and a synthetic replay label.
 
 ## Final checklist
 

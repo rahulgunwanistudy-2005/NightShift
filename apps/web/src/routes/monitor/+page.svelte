@@ -308,7 +308,6 @@
 
   onMount(() => {
     webOrigin = window.location.origin;
-    if (navigator.language.toLowerCase() === 'en-us') emergency = '911';
     function visibility() {
       if (!active) return;
       if (document.hidden) disconnectSensor();
@@ -353,6 +352,12 @@
           {/each}
         </div>
       </fieldset>
+      <div class="placement-picture" class:bed-phone={mode === 'mattress'} role="img"
+        aria-label={mode === 'sonar' ? 'Phone on a separate table at chest level' : 'Phone lying flat beside the shoulder on the mattress'}>
+        <div class="placement-bed"><i aria-hidden="true"></i><span>Tester</span></div>
+        <div class="placement-phone"><i aria-hidden="true"></i><span>Phone</span></div>
+        {#if mode === 'sonar'}<div class="placement-distance">30–60 cm</div>{/if}
+      </div>
       <p class="placement">{modes.find((item) => item.id === mode)?.guide}</p>
       {#if mode === 'sonar'}
         <label class="field">Sonar carrier
@@ -383,6 +388,9 @@
         <div class={'state-row ' + frame.status} role="status"><span class="status-light"></span>{stateLabel[frame.status]}</div>
       </section>
       <p class="muted" style="margin-top: 12px">{stateDetail[frame.status]}</p>
+      {#if frame.time >= 25 && frame.status === 'amber' && frame.quality <= 0.35}
+        <p class="muted">{mode === 'sonar' ? 'If the sonar signal remains weak, stop this session and try mattress mode.' : 'If the mattress signal remains weak, stop this session and try sonar mode.'}</p>
+      {/if}
       <p class="muted mono" role="status">{remote}</p>
       <Safety {emergency} compact />
       <div class="controls">

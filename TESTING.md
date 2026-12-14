@@ -24,6 +24,12 @@ The first white-noise run produced amber, green and red. Maximum autocorrelation
 
 The six-hour software test advances the engine through generated three-axis inputs. It checks that the buffers retain their capacity and the engine preserves finite output. It is a simulation, with no measured handset CPU or battery usage.
 
+## Automated verification
+
+- Vitest: 15 passing tests, including a replay snapshot, noise, silence, rates, rollover and six hours of simulated samples.
+- Pytest: eight passing local tests, covering capability roles, red re-entry, the caretaker stream, acknowledgment, persistence, escalation and watchdog timing. The PostgreSQL integration test requires a reachable PostgreSQL service.
+- The production static build, Svelte and TypeScript check, and ESLint pass locally.
+
 ## Physical verification still open
 
 | Check | Status |
