@@ -1,0 +1,57 @@
+services:
+  - type: web
+    name: nightshift-practice-api
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: apps/api
+    buildCommand: python -m pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port "$PORT" --no-access-log
+    healthCheckPath: /healthz
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.11
+      - key: DATABASE_URL
+        fromDatabase:
+          name: nightshift-practice-db
+          property: connectionString
+      - key: WEB_ORIGIN
+        value: https://nightshift-practice.onrender.com
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        value: https://github.com/rahulgunwanistudy-2005/NightShift
+
+  - type: web
+    name: nightshift-practice
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./apps/web/build
+    autoDeployTrigger: 'off'
+    routes:
+      - type: rewrite
+        source: /watch/:token
+        destination: /200.html
+    headers:
+      - path: /service-worker.js
+        name: Cache-Control
+        value: no-cache
+    envVars:
+      - key: NODE_VERSION
+        value: 24.19.0
+      - key: SKIP_INSTALL_DEPS
+        value: 'true'
+      - key: PUBLIC_API_URL
+        value: https://nightshift-practice-api.onrender.com
+      - key: PUBLIC_PRACTICE_HOSTING
+        value: 'true'
+
+databases:
+  - name: nightshift-practice-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: '16'
+    ipAllowList: []

@@ -7,6 +7,7 @@
   import '@fontsource/ibm-plex-mono/latin-500.css';
   import '#lib/nightshift.css';
   let { children } = $props();
+  const practiceHosting = import.meta.env.PUBLIC_PRACTICE_HOSTING === 'true';
 </script>
 
 <svelte:head>
@@ -25,5 +26,6 @@
     </nav>
   </div>
 </header>
+{#if practiceHosting}<aside class="shell"><p class="notice">Free practice deployment. The API can sleep when idle, delaying remote alerts.</p></aside>{/if}
 <main id="main-content">{@render children()}</main>
 <footer class="shell site-footer"><span>Nightshift · Silicon Valley Buildathon</span><a href="/about/">Research scope &amp; sources</a></footer>

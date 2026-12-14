@@ -65,6 +65,8 @@ FastAPI stores the latest reading and 30-second history. The notification ladder
 
 ## Deploy
 
+The free Render practice environment uses `render.practice.yaml`. Its API can sleep when idle, and the free PostgreSQL instance expires after 30 days. Use it only for supervised practice and synthetic tests.
+
 - **Frontend.** Import the repository into Vercel with the repository root as the project root. The included configuration builds the SvelteKit static output. Set `PUBLIC_API_URL` to the HTTPS API origin for pairing. The app can operate as a local-only demo when this setting is absent. Netlify Drop can also publish the built static directory or archive.
 - **API.** Use the Render blueprint with a single always-on API process and supply the environment variables below. `GET /healthz` verifies a database round trip and reports whether all three Push settings are present. Do not publish the API as an emergency monitoring service.
 - **Database.** Use a Supabase PostgreSQL connection string, ideally a session pooler endpoint if the host lacks IPv6. The API applies the initial migration at startup. GitHub Actions is configured to run a PostgreSQL integration test.
