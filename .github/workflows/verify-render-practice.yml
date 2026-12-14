@@ -1,0 +1,101 @@
+name: Verify live Nightshift practice
+on:
+  push:
+    branches: [verify-render-practice]
+    paths: [.github/workflows/verify-render-practice.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  hosted-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify hosted frontend, database readiness, pairing and acknowledgment
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { setTimeout as delay } from 'node:timers/promises';
+          const site = 'https://nightshift-practice.onrender.com';
+          const api = 'https://nightshift-practice-api.onrender.com';
+          const request = (url, options = {}) => fetch(url, { ...options, signal: AbortSignal.timeout(20000) });
+          for (const [path, pattern] of [['/', /Free practice deployment/], ['/demo/', /Synthetic replay/], ['/monitor/', /Synthetic test/]]) {
+            const response = await request(site + path);
+            assert.equal(response.status, 200, path);
+            assert.match(await response.text(), pattern, path);
+          }
+          console.log('Frontend routes returned the deployed practice UI.');
+          let health;
+          for (let attempt = 0; attempt < 12; attempt++) {
+            try {
+              const response = await request(api + '/healthz');
+              if (response.ok) {
+                health = await response.json();
+                if (health.status === 'ok') break;
+              }
+            } catch {
+              // A practice instance may be starting after an idle period.
+            }
+            if (attempt < 11) await delay(6000);
+          }
+          assert.equal(health?.status, 'ok', 'The API did not become healthy.');
+          assert.equal(typeof health.push, 'boolean');
+          console.log('The hosted API returned a successful database health check. Push configured: ' + health.push);
+          const headers = token => ({ origin: site, ...(token ? { authorization: 'Bearer ' + token } : {}) });
+          const preflight = await request(api + '/heartbeat', {
+            method: 'OPTIONS',
+            headers: {
+              ...headers(),
+              'access-control-request-method': 'POST',
+              'access-control-request-headers': 'authorization, content-type',
+            },
+          });
+          assert.equal(preflight.status, 200);
+          assert.equal(preflight.headers.get('access-control-allow-origin'), site);
+          async function post(path, token, body, status = 200) {
+            const response = await request(api + path, {
+              method: 'POST',
+              headers: { ...headers(token), ...(body ? { 'content-type': 'application/json' } : {}) },
+              ...(body ? { body: JSON.stringify(body) } : {}),
+            });
+            assert.equal(response.status, status, path);
+            assert.equal(response.headers.get('access-control-allow-origin'), site, path);
+            return response.json();
+          }
+          const session = await post('/sessions', null, { mode: 'synthetic', label: 'Hosting verification', emergency: '112' }, 201);
+          try {
+            await post('/heartbeat', session.tokens.monitor, { sequence: 0, state: 'green', rate: 15, quality: 0.85, gap_s: 1 });
+            await post('/events', session.tokens.monitor, { sequence: 1, kind: 'red_enter', state: 'red', rate: 15, quality: 0.85, gap_s: 10.15, reason: 'gap' });
+            const stream = await request(api + '/watch/stream', { headers: headers(session.tokens.watch) });
+            assert.equal(stream.status, 200);
+            assert.match(stream.headers.get('content-type'), /text\/event-stream/);
+            const reader = stream.body.pipeThrough(new TextDecoderStream()).getReader();
+            let frame = '';
+            try {
+              while (!frame.includes('\n\n')) {
+                const { value, done } = await reader.read();
+                if (done) throw Error('The caretaker stream closed before returning a frame.');
+                frame += value;
+              }
+            } finally {
+              await reader.cancel().catch(() => {});
+            }
+            const snapshot = JSON.parse(frame.split('\n')[0].replace(/^data: */, ''));
+            assert.equal(snapshot.mode, 'synthetic');
+            assert.equal(snapshot.state, 'red');
+            assert(snapshot.events.some(event => event.kind === 'escalated_l2'));
+            await post('/ack', session.tokens.watch);
+            const confirmed = await request(api + '/session', { headers: headers(session.tokens.watch) });
+            assert.equal(confirmed.status, 200);
+            assert.equal((await confirmed.json()).acknowledged, true);
+            console.log('The hosted caretaker stream received red, and the acknowledgment persisted.');
+          } finally {
+            await post('/sessions/' + session.id + '/end', session.tokens.monitor);
+          }
+          console.log('The hosted synthetic session ended successfully.');
+          NODE
