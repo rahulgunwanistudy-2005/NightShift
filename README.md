@@ -5,6 +5,7 @@ Nightshift is a phone-based breathing signal research prototype for supervised a
 **Suspect an overdose? Call emergency services immediately and stay with the person.** Nightshift is not a medical device. Test only with consenting sober adults. Infants are outside its scope. Clinical performance, real phone detection, and notification latency require separate measurements.
 
 - [NightShift source repository](https://github.com/rahulgunwanistudy-2005/NightShift)
+- [Passing GitHub Actions run](https://github.com/rahulgunwanistudy-2005/NightShift/actions/runs/49369621622)
 - [Testing and measured results](TESTING.md)
 - [Buildathon submission copy and checklist](SUBMISSION.md)
 
@@ -62,7 +63,7 @@ FastAPI stores the latest reading and 30-second history. The notification ladder
 
 ## Deploy
 
-- **Frontend.** Import the repository into Vercel with the repository root as the project root. The included configuration builds the SvelteKit static output. Set `PUBLIC_API_URL` to the HTTPS API origin for pairing. The app can operate as a local-only demo when this setting is absent.
+- **Frontend.** Import the repository into Vercel with the repository root as the project root. The included configuration builds the SvelteKit static output. Set `PUBLIC_API_URL` to the HTTPS API origin for pairing. The app can operate as a local-only demo when this setting is absent. Netlify Drop can also publish the built static directory or archive.
 - **API.** Use the Render blueprint with a single always-on API process and supply the environment variables below. `GET /healthz` verifies a database round trip and reports whether all three Push settings are present. Do not publish the API as an emergency monitoring service.
 - **Database.** Use a Supabase PostgreSQL connection string, ideally a session pooler endpoint if the host lacks IPv6. The API applies the initial migration at startup. GitHub Actions is configured to run a PostgreSQL integration test.
 

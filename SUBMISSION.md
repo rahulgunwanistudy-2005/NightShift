@@ -62,8 +62,8 @@ Rahul Gunwani is the sole entrant. The project was developed with AI coding assi
 
 - [ ] Verify live links in a logged-out browser.
 - [ ] Verify the replay on desktop and mobile.
-- [ ] Confirm remote CI passes.
-- [ ] Check the published revision for credentials.
-- [ ] Audit claims against sources and measured results.
+- [x] Confirm remote CI passes. [Passing workflow](https://github.com/rahulgunwanistudy-2005/NightShift/actions/runs/49369621622).
+- [x] Check the published source revision for credentials.
+- [x] Audit claims against sources and measured results.
 - [ ] Upload a public or unlisted video under three minutes and check the backup link.
 - [ ] Submit in Devpost before the event deadline.

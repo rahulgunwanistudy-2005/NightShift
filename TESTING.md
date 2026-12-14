@@ -27,7 +27,7 @@ The six-hour software test advances the engine through generated three-axis inpu
 ## Automated verification
 
 - Vitest: 15 passing tests, including a replay snapshot, noise, silence, rates, rollover and six hours of simulated samples.
-- Pytest: eight passing local tests, covering capability roles, red re-entry, the caretaker stream, acknowledgment, persistence, escalation and watchdog timing. The PostgreSQL integration test requires a reachable PostgreSQL service.
+- Pytest: eight passing local tests, covering capability roles, red re-entry, the caretaker stream, acknowledgment, persistence, escalation and watchdog timing. The [CI run](https://github.com/rahulgunwanistudy-2005/NightShift/actions/runs/49369621622) passed all nine API tests with a PostgreSQL service, including the PostgreSQL round trip.
 - The production static build, Svelte and TypeScript check, and ESLint pass locally.
 
 ## Physical verification still open
