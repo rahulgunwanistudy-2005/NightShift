@@ -12,9 +12,20 @@ jobs:
           - 5432:5432
         options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
+      - name: Configure Git object format
+        id: object-format
+        shell: bash
+        run: |
+          object_format=sha1
+          if [[ ${#GITHUB_SHA} -eq 64 ]]; then object_format=sha256; fi
+          echo "git_hash=$object_format" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
+        env:
+          GIT_DEFAULT_HASH: ${{ steps.object-format.outputs.git_hash }}
         with:
           ref: ${{ github.ref }}
+      - name: Confirm the expected revision
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
