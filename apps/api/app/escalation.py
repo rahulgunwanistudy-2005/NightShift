@@ -37,6 +37,12 @@ def message(row, kind):
         'amber_persistent': ('Breathing signal is still unclear', 'Check in person and reposition the sensor during a test.'),
     }
     title, body = detail[kind]
+    if row['mode'] == 'synthetic':
+        return {
+            'session_id': row['id'], 'kind': kind, 'title': f'Test alert: {title}',
+            'body': 'Generated signal for a Nightshift test. No emergency response is needed.',
+            'synthetic': True,
+        }
     data = {
         'session_id': row['id'], 'kind': kind, 'title': title,
         'body': f"{row['label']}: {body}", 'emergency': row['emergency'],

@@ -1,17 +1,18 @@
 import type { EngineState, Status } from '@nightshift/engine';
 
 export type Emergency = '911' | '112';
+export type SessionMode = 'sonar' | 'mattress' | 'synthetic';
 export type Tokens = { monitor: string; watch: string; contact: string };
 export type Pair = { id: string; tokens: Tokens; push_ready: boolean };
 export type TimelineEvent = { ts: number; kind: string; payload: Record<string, unknown> };
 export type Snapshot = {
-  session_id: string; label: string; mode: string; emergency: Emergency; state: Status;
+  session_id: string; label: string; mode: SessionMode; emergency: Emergency; state: Status;
   rate: number | null; gap_s: number | null; reason: EngineState['reason']; quality: number | null;
   last_seen: number | null; started_at: number | null; ended_at: number | null;
   offline: boolean; acknowledged: boolean; events?: TimelineEvent[];
 };
 export type SessionInfo = Partial<Snapshot> & {
-  session_id: string; label: string; emergency: Emergency; role: 'monitor' | 'watch' | 'contact';
+  session_id: string; label: string; emergency: Emergency; mode: SessionMode; role: 'monitor' | 'watch' | 'contact';
   vapid_public_key: string | null;
 };
 

@@ -27,6 +27,7 @@
 
 <svelte:head><title>Contact invitation | Nightshift</title></svelte:head>
 <div class="shell page-content"><div class="page-heading"><p class="eyebrow">Contact invitation</p><h1>{session?.label ?? 'Receive contact alerts.'}</h1><p class="lead" role="status">{message}</p></div>
-<Safety emergency={session?.emergency ?? '112'} />
+{#if session?.mode === 'synthetic'}<p class="notice">Synthetic test. Any notification from this session is a test alert.</p>
+{:else}<Safety emergency={session?.emergency ?? '112'} />{/if}
 {#if session?.vapid_public_key}<button class="button primary" onclick={enable} disabled={subscribed || pending}>{subscribed ? 'Alerts enabled' : 'Enable contact alerts'}</button>{/if}
 </div>

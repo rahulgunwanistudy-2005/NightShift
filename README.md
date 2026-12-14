@@ -30,6 +30,8 @@ uvicorn app.main:app --port 8000 --no-access-log
 
 Open [the frontend](http://localhost:5173/) or [the replay](http://localhost:5173/demo/). Microphone, motion permissions, Wake Lock and push generally require a secure context. Use an HTTPS deployment to try them on phones. For iOS Web Push, install the frontend as a Home Screen web app.
 
+To test the pairing path without sensors, choose **Synthetic test** and **Pair a caretaker phone** on the monitor. Open its caretaker link on the second device, enable notifications there, and start **Run gap test** on the monitor. The generated signal passes through the same engine and alert API. Test notifications are labeled and offer no emergency actions.
+
 ```bash
 npm run lint
 npm run check

@@ -14,6 +14,7 @@
   let linkedPush = $state(false);
   let timeSinceFrame = 0;
   let failed = $state(false);
+  let synthetic = $derived(config?.mode === 'synthetic');
 
   onMount(() => {
     token = window.location.hash.slice(1);
@@ -23,7 +24,7 @@
     const check = setInterval(() => {
       if (timeSinceFrame && Date.now() - timeSinceFrame > 6500) {
         online = false;
-        status = 'Connection interrupted. Check in person.';
+        status = synthetic ? 'Test connection interrupted.' : 'Connection interrupted. Check in person.';
       }
     }, 1500);
     async function connect() {
@@ -33,7 +34,7 @@
           snapshot = value;
           online = !value.offline && !value.ended_at;
           timeSinceFrame = Date.now();
-          status = value.ended_at ? 'Session ended.' : value.offline ? 'Monitoring phone disconnected. Check in person.' :
+          status = value.ended_at ? 'Session ended.' : value.offline ? (synthetic ? 'Test monitor disconnected.' : 'Monitoring phone disconnected. Check in person.') :
             value.started_at ? 'Connected to monitoring phone' : 'Waiting for the first reading.';
         });
       } catch (error) {
@@ -64,7 +65,7 @@
     busy = true;
     try {
       await api('/ack', token, undefined, true);
-      feedback = 'Acknowledged. You’re with the tester.';
+      feedback = synthetic ? 'Test alert acknowledged.' : 'Acknowledged. You’re with the tester.';
     } catch (error) { feedback = error instanceof Error ? error.message : 'Acknowledgment could not be sent.'; }
     finally { busy = false; }
   }
@@ -79,7 +80,8 @@
     <h1>{config?.label ?? 'Follow a practice session.'}</h1>
     <p class="lead" role="status">{status}</p>
   </div>
-  <Safety emergency={config?.emergency ?? '112'} />
+  {#if synthetic}<p class="notice">Synthetic test. The signal and alerts are part of a practice exercise.</p>
+  {:else}<Safety emergency={config?.emergency ?? '112'} />{/if}
   {#if config}
     <section class="instrument">
       <div class="instrument-top"><span><i class="signal-dot"></i> {online ? 'Live state' : 'Waiting for readings'}</span><span>{snapshot?.mode ?? 'Nightshift'}</span></div>
@@ -89,9 +91,9 @@
       </div>
       <div class={'state-row ' + displayState} role="status"><span class="status-light"></span>{stateLabel[displayState]}</div>
     </section>
-    <p class="muted" style="margin-top: 12px">{stateDetail[displayState]}</p>
+    {#if !synthetic}<p class="muted" style="margin-top: 12px">{stateDetail[displayState]}</p>{/if}
     <div class="controls">
-      <button class="button primary" disabled={busy || Boolean(snapshot?.ended_at)} onclick={acknowledge}>I’m with them</button>
+      <button class="button primary" disabled={busy || Boolean(snapshot?.ended_at) || synthetic && snapshot?.state !== 'red'} onclick={acknowledge}>{synthetic ? 'Acknowledge test alert' : 'I’m with them'}</button>
       <button class="button" disabled={busy || linkedPush || !config.vapid_public_key} onclick={notifications}>{linkedPush ? 'Notifications enabled' : 'Enable phone notifications'}</button>
     </div>
     {#if !config.vapid_public_key}<p class="muted">Push credentials are unavailable on this server.</p>{/if}

@@ -48,7 +48,7 @@ Use sober adults, explicit consent, and an awake observer. Test regular breathin
 1. On each phone record the model, browser and sensing mode. Open the HTTPS route in the foreground and keep sampling.
 2. Record two minutes of regular breathing, two rollovers and a minute under a blanket. Repeat for each supported sensing mode.
 3. Export the anonymized CSV to the lab. Check breath precision and recall, 60-second rate error, false reds during rollovers, and amber fraction. Preserve the baseline and use new volunteers after changes.
-4. With a configured HTTPS API, pair a second phone. Exercise a red transition using a bench signal, watch for a provider alert, acknowledge it, and verify a second alert is suppressed. Time provider acceptance separately from phone delivery.
+4. With a configured HTTPS API, select **Synthetic test** on the monitor and pair a second phone. Enable notifications on the caretaker screen, run the gap test, measure the time from red state to the phone notification, and acknowledge it. Time provider acceptance separately from phone delivery.
 5. Close or disable the monitoring tab during a paired practice session. Record the time to receive the watchdog message. Reconnect and confirm the caretaker view shows recovery.
 6. For a lengthy device soak, use a stand with a repeatable generated motion source and record false alarms per hour, screen suspend behavior, remaining battery, and CPU observations.
 

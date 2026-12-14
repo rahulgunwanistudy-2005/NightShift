@@ -30,7 +30,7 @@ class Body(BaseModel):
 
 
 class SessionInput(Body):
-    mode: Literal['sonar', 'mattress']
+    mode: Literal['sonar', 'mattress', 'synthetic']
     label: str = Field(default='Practice session', min_length=1, max_length=60)
     emergency: Literal['911', '112']
     lat: float | None = Field(default=None, ge=-90, le=90)
@@ -203,6 +203,8 @@ def make_app(database=None, push=None, clock=time.time, background=True):
         limits.check('create:' + ip, clock(), 12)
         if (body.lat is None) != (body.lon is None):
             raise HTTPException(422, 'Provide both coordinates.')
+        if body.mode == 'synthetic' and body.lat is not None:
+            raise HTTPException(422, 'Synthetic tests do not use location.')
         tokens = {name: secrets.token_urlsafe(18) for name in ('monitor', 'watch', 'contact')}
         session_id = str(uuid.uuid4())
         async with database.transaction() as connection:
@@ -239,7 +241,7 @@ def make_app(database=None, push=None, clock=time.time, background=True):
     async def session(authorization: str | None = Header(default=None)):
         async with database.transaction() as connection:
             row, role = await auth(connection, authorization, {'monitor', 'watch', 'contact'})
-            result = {'session_id': row['id'], 'label': row['label'], 'emergency': row['emergency']}
+            result = {'session_id': row['id'], 'label': row['label'], 'emergency': row['emergency'], 'mode': row['mode']}
             if role != 'contact':
                 result = snapshot(row)
             result.update({'role': role, 'vapid_public_key': push.public_key if push.configured else None})

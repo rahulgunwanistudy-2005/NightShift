@@ -72,8 +72,9 @@ self.addEventListener('push', (event) => {
     try { payload = event.data?.json(); } catch { return; }
     if (!payload?.session_id) return;
     const actions = payload.kind === 'red'
-      ? [{ action: 'ack', title: 'I’m with them' }, { action: 'help', title: 'Emergency call' }]
-      : [{ action: 'help', title: 'Emergency call' }];
+      ? [{ action: 'ack', title: payload.synthetic ? 'Acknowledge test' : 'I’m with them' }]
+      : [];
+    if (!payload.synthetic) actions.push({ action: 'help', title: 'Emergency call' });
     await self.registration.showNotification(payload.title, {
       body: payload.body, data: payload, actions, icon: '/icon-192.png',
       tag: 'nightshift-' + payload.session_id + '-' + payload.kind,
@@ -95,12 +96,12 @@ self.addEventListener('notificationclick', (event) => {
         if (response.ok) return;
       } catch {}
     }
-    if (event.action === 'help') {
+    if (event.action === 'help' && !data.synthetic) {
       const region = data.emergency === '911' ? '911' : '112';
       await self.clients.openWindow('/about/?call=' + region + '#emergency');
       return;
     }
-    if (data.location && !event.action && saved?.role === 'contact') {
+    if (!data.synthetic && data.location && !event.action && saved?.role === 'contact') {
       const location = new URL(data.location);
       if (location.protocol === 'https:' && location.hostname === 'maps.google.com') {
         await self.clients.openWindow(location.href);
@@ -108,6 +109,6 @@ self.addEventListener('notificationclick', (event) => {
       }
     }
     if (saved) await self.clients.openWindow('/' + saved.role + '/#' + saved.token);
-    else await self.clients.openWindow('/about/#emergency');
+    else await self.clients.openWindow(data.synthetic ? '/demo/' : '/about/#emergency');
   })());
 });

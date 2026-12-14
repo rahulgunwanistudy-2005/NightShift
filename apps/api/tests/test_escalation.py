@@ -34,8 +34,9 @@ def header(token):
     return {'Authorization': 'Bearer ' + token}
 
 
-def setup(client):
-    response = client.post('/sessions', json={'mode': 'sonar', 'emergency': '112', 'label': 'Bench', 'lat': 26.91, 'lon': 75.79})
+def setup(client, mode='sonar'):
+    location = {} if mode == 'synthetic' else {'lat': 26.91, 'lon': 75.79}
+    response = client.post('/sessions', json={'mode': mode, 'emergency': '112', 'label': 'Bench', **location})
     assert response.status_code == 201
     session = response.json()
     for role in ('watch', 'contact'):
@@ -112,6 +113,24 @@ def test_ack_prevents_third_level_and_duplicate_alerts(services):
         beat(client, session, 7)
         drain(client, database, push, clock)
         assert [payload['kind'] for _, payload in push.sent] == ['red', 'red']
+
+
+def test_synthetic_session_marks_pushes_and_omits_emergency_details(services):
+    database, push, clock = services
+    with TestClient(make_app(database, push, clock, False)) as client:
+        assert client.post('/sessions', json={'mode': 'synthetic', 'emergency': '112', 'lat': 0, 'lon': 0}).status_code == 422
+        session = setup(client, 'synthetic')
+        assert client.get('/session', headers=header(session['tokens']['contact'])).json()['mode'] == 'synthetic'
+        beat(client, session, 0)
+        drain(client, database, push, clock)
+        for sequence in range(1, 4):
+            clock.now += 20
+            beat(client, session, sequence)
+            drain(client, database, push, clock)
+        assert [payload['kind'] for _, payload in push.sent] == ['red', 'contact']
+        for _, payload in push.sent:
+            assert payload['synthetic'] is True and payload['title'].startswith('Test alert:')
+            assert 'emergency' not in payload and 'location' not in payload
 
 
 def test_watchdog_at_thirty_seconds_and_recovery(services):

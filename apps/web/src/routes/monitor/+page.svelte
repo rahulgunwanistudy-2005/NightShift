@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { initialState, type EngineState } from '@nightshift/engine';
-  import type { Mark } from '@nightshift/engine/fixture';
-  import { analyze, toCsv } from '@nightshift/engine/lab';
-  import { api, endpoint, reading, type Emergency, type Pair, type TimelineEvent } from '#lib/api';
+  import { HZ, initialState, type EngineState } from '@nightshift/engine';
+  import { HOLD_START, makeFixture, type Mark } from '@nightshift/engine/fixture';
+  import { analyze, replay, toCsv } from '@nightshift/engine/lab';
+  import { api, endpoint, reading, type Emergency, type Pair, type SessionMode, type TimelineEvent } from '#lib/api';
   import { Alarm } from '#lib/audio/alarm';
   import { mattressSensor } from '#lib/sensors/motion';
   import { sonarSensor } from '#lib/sensors/sonar';
@@ -11,8 +11,7 @@
   import Safety from '#lib/Safety.svelte';
   import Trace from '#lib/Trace.svelte';
 
-  type Mode = 'sonar' | 'mattress';
-  let mode: Mode = $state('sonar');
+  let mode: SessionMode = $state('sonar');
   let label = $state('');
   let emergency: Emergency = $state('112');
   let shared = $state(false);
@@ -42,13 +41,15 @@
   let alarm: Alarm | undefined;
   let wakeLock: WakeLockSentinel | undefined;
   let mutedUntil = 0;
-  let sharedUp = false;
+  let sharedUp = $state(false);
   let lastRed = false;
   let heartbeatInFlight = false;
   let generation = 0;
   let sensorInterrupted = false;
   let labRecording = $state(false);
   let recordingSize = $state(0);
+  let fixtureStarted = $state(false);
+  let fixtureFinished = $state(false);
   let capture: EngineState[] = [];
   let observerMarks: Mark[] = [];
   let labStartedAt = 0;
@@ -58,6 +59,7 @@
   const modes = [
     { id: 'sonar' as const, name: 'Sonar', guide: 'Place the phone on a steady surface near chest level, about 30–60 cm away. Point its speaker and microphone toward the tester. Use a quiet room.' },
     { id: 'mattress' as const, name: 'Mattress', guide: 'Place the phone flat on the same mattress near the tester’s shoulder, outside any bedding. Keep cables from tugging on the phone.' },
+    { id: 'synthetic' as const, name: 'Synthetic test', guide: 'Run a generated signal through the alarm and pairing flow. It uses no phone sensor or location. Pair only devices whose owners expect a test alert.' },
   ];
 
   async function requestWake() {
@@ -103,7 +105,7 @@
     } catch {
       if (generation !== currentRun) return;
       sharedUp = false;
-      remote = 'Offline · remote alerts paused. Local sensing continues in this tab.';
+      remote = mode === 'synthetic' ? 'Offline · remote test alerts paused.' : 'Offline · remote alerts paused. Local sensing continues in this tab.';
     } finally {
       if (generation === currentRun) heartbeatInFlight = false;
     }
@@ -143,6 +145,50 @@
     worker?.postMessage({ mode });
   }
 
+  function receiveFrame(next: EngineState, sourceAt = performance.now()) {
+    sensorInterrupted = false;
+    sensorClock = sourceAt;
+    const isRed = next.status === 'red';
+    frame = next;
+    trace = [...trace.slice(-239), next.signal];
+    if (labRecording) {
+      capture.push({ ...next, time: (capture.length) / 20, peakTime: next.peak ? (capture.length - 1) / 20 : null });
+      recordingSize = capture.length;
+      if (capture.length >= 18_000) {
+        labRecording = false;
+        notice = 'The 15-minute recording is ready to export.';
+      }
+    }
+    if (isRed && performance.now() >= mutedUntil) alarm?.start();
+    else if (!isRed) alarm?.stop();
+    if (isRed !== lastRed && pair && sharedUp) {
+      const kind = isRed ? 'red_enter' : 'red_exit';
+      const currentRun = generation;
+      void api('/events', pair.tokens.monitor, { ...reading(++sequence, next), kind })
+        .catch(() => { if (generation === currentRun) sharedUp = false; });
+    }
+    lastRed = isRed;
+  }
+
+  function startFixture() {
+    const { states } = replay(makeFixture());
+    let index = (HOLD_START - 3) * HZ;
+    trace = states.slice(index - 239, index).map((reading) => reading.signal);
+    receiveFrame(states[index]);
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      lastReceive = performance.now();
+      if (fixtureStarted && !fixtureFinished) {
+        index++;
+        receiveFrame(states[index]);
+        fixtureFinished = index === states.length - 1;
+      } else if (sensorInterrupted) {
+        receiveFrame(states[index]);
+      }
+    }, 1000 / HZ);
+    return () => clearInterval(timer);
+  }
+
   async function start() {
     if (!consent || active || pending) return;
     pending = true;
@@ -152,6 +198,7 @@
     notice = error = '';
     sensorInterrupted = false;
     mutedUntil = sequence = sensorClock = 0;
+    fixtureStarted = fixtureFinished = false;
     recordingSize = 0;
     capture = [];
     observerMarks = [];
@@ -164,39 +211,23 @@
       audio = new AudioContext();
       const audioReady = audio.resume();
       alarm = new Alarm(audio);
-      worker = new Worker(new URL('../../lib/engine.worker.ts', import.meta.url), { type: 'module' });
-      worker.postMessage({ mode });
-      worker.onmessage = (message: MessageEvent<{ state?: EngineState; interrupted?: boolean; sourceAt?: number }>) => {
-        if (message.data.interrupted) { disconnectSensor(); return; }
-        const next = message.data.state;
-        if (!next) return;
-        sensorInterrupted = false;
-        sensorClock = message.data.sourceAt ?? performance.now();
-        const isRed = next.status === 'red';
-        frame = next;
-        trace = [...trace.slice(-239), next.signal];
-        if (labRecording) {
-          capture.push({ ...next, time: (capture.length) / 20, peakTime: next.peak ? (capture.length - 1) / 20 : null });
-          recordingSize = capture.length;
-          if (capture.length >= 18_000) {
-            labRecording = false;
-            notice = 'The 15-minute recording is ready to export.';
-          }
-        }
-        if (isRed && performance.now() >= mutedUntil) alarm?.start();
-        else if (!isRed) alarm?.stop();
-        if (isRed !== lastRed && pair && sharedUp) {
-          const kind = isRed ? 'red_enter' : 'red_exit';
-          void api('/events', pair.tokens.monitor, { ...reading(++sequence, next), kind }).catch(() => { sharedUp = false; });
-        }
-        lastRed = isRed;
-      };
-      const onSample = (values: number[], at: number) => {
-        lastReceive = performance.now();
-        worker?.postMessage({ values, at });
-      };
       lastReceive = performance.now();
-      const stop = await (mode === 'mattress' ? mattressSensor(onSample) : sonarSensor(audio, frequency, onSample));
+      let stop: () => void;
+      if (mode === 'synthetic') {
+        stop = startFixture();
+      } else {
+        worker = new Worker(new URL('../../lib/engine.worker.ts', import.meta.url), { type: 'module' });
+        worker.postMessage({ mode });
+        worker.onmessage = (message: MessageEvent<{ state?: EngineState; interrupted?: boolean; sourceAt?: number }>) => {
+          if (message.data.interrupted) { disconnectSensor(); return; }
+          if (message.data.state) receiveFrame(message.data.state, message.data.sourceAt);
+        };
+        const onSample = (values: number[], at: number) => {
+          lastReceive = performance.now();
+          worker?.postMessage({ values, at });
+        };
+        stop = await (mode === 'mattress' ? mattressSensor(onSample) : sonarSensor(audio, frequency, onSample));
+      }
       if (generation !== currentRun) { stop(); return; }
       sensorStop = stop;
       await audioReady;
@@ -209,7 +240,8 @@
       }, 500);
       if (shared) {
         try {
-          const nextPair = await api<Pair>('/sessions', undefined, { label: label.trim() || 'Practice session', mode, emergency, ...location });
+          const sessionLabel = label.trim() || (mode === 'synthetic' ? 'Synthetic test' : 'Practice session');
+          const nextPair = await api<Pair>('/sessions', undefined, { label: sessionLabel, mode, emergency, ...(mode === 'synthetic' ? {} : location) });
           if (generation !== currentRun) {
             void api('/sessions/' + nextPair.id + '/end', nextPair.tokens.monitor, undefined, true).catch(() => {});
             return;
@@ -218,7 +250,7 @@
           heartbeatTimer = setInterval(() => void heartbeat(), 5000);
           void heartbeat();
         } catch {
-          if (generation === currentRun) remote = 'Remote session could not connect. Local sensing is active.';
+          if (generation === currentRun) remote = 'Remote session could not connect. This session is running locally.';
         }
       }
     } catch (failure) {
@@ -348,16 +380,16 @@
         <legend>Sensor</legend>
         <div class="radio-options">
           {#each modes as choice}
-            <button class="button" type="button" aria-pressed={mode === choice.id} onclick={() => mode = choice.id}>{choice.name}</button>
+            <button class="button" type="button" aria-pressed={mode === choice.id} onclick={() => { if (mode !== choice.id) consent = false; mode = choice.id; }}>{choice.name}</button>
           {/each}
         </div>
       </fieldset>
-      <div class="placement-picture" class:bed-phone={mode === 'mattress'} role="img"
+      {#if mode !== 'synthetic'}<div class="placement-picture" class:bed-phone={mode === 'mattress'} role="img"
         aria-label={mode === 'sonar' ? 'Phone on a separate table at chest level' : 'Phone lying flat beside the shoulder on the mattress'}>
         <div class="placement-bed"><i aria-hidden="true"></i><span>Tester</span></div>
         <div class="placement-phone"><i aria-hidden="true"></i><span>Phone</span></div>
         {#if mode === 'sonar'}<div class="placement-distance">30–60 cm</div>{/if}
-      </div>
+      </div>{/if}
       <p class="placement">{modes.find((item) => item.id === mode)?.guide}</p>
       {#if mode === 'sonar'}
         <label class="field">Sonar carrier
@@ -368,18 +400,18 @@
       {/if}
       <label class="check"><input type="checkbox" bind:checked={shared} disabled={webOrigin !== '' && !endpoint()} /> Pair a caretaker phone</label>
       {#if webOrigin && !endpoint()}<p class="muted">This deployment supports local practice. Pairing requires a configured API.</p>{/if}
-      {#if shared}
+      {#if shared && mode !== 'synthetic'}
         <button class="button" onclick={shareLocation}>Add location for contact alerts</button>
         {#if location}<button class="button text-button" onclick={() => { location = undefined; locationNotice = 'Location removed.'; }}>Remove location</button>{/if}
         {#if locationNotice}<p class="muted" role="status">{locationNotice}</p>{/if}
       {/if}
-      <label class="check"><input type="checkbox" bind:checked={consent} /> Everyone consents to this supervised practice session.</label>
-      <button class="button primary" type="button" disabled={!consent || pending} onclick={start}>{pending ? 'Waiting for sensor permission…' : 'Start sensing'}</button>
+      <label class="check"><input type="checkbox" bind:checked={consent} /> {mode === 'synthetic' ? 'Anyone receiving a test alert expects it.' : 'Everyone consents to this supervised practice session.'}</label>
+      <button class="button primary" type="button" disabled={!consent || pending} onclick={start}>{mode === 'synthetic' ? 'Set up synthetic test' : pending ? 'Waiting for sensor permission…' : 'Start sensing'}</button>
     </section>
   {:else}
     <div class:dimmed={dim} class="monitor-stage">
-      <section aria-label="Live breathing monitor" class="instrument">
-        <div class="instrument-top"><span><i class="signal-dot"></i> {mode === 'sonar' ? 'Sonar' : 'Mattress'} · practice</span><span>{Math.floor(frame.time / 60).toString().padStart(2, '0')}:{(Math.floor(frame.time) % 60).toString().padStart(2, '0')}</span></div>
+      <section aria-label={mode === 'synthetic' ? 'Synthetic test monitor' : 'Live breathing monitor'} class="instrument">
+        <div class="instrument-top"><span><i class="signal-dot"></i> {modes.find((item) => item.id === mode)?.name} · practice</span><span>{Math.floor(frame.time / 60).toString().padStart(2, '0')}:{(Math.floor(frame.time) % 60).toString().padStart(2, '0')}</span></div>
         <div class="reading-main">
           <div><span class="rate">{frame.rate === null ? '–' : Math.round(frame.rate)}</span><span class="unit"> breaths/min</span></div>
           <div class="gap"><span>Last detected breath</span><strong>{frame.gap === null ? '–' : frame.gap.toFixed(1) + ' s'}</strong></div>
@@ -387,30 +419,33 @@
         <div class="trace"><Trace values={trace} tone={frame.status} /></div>
         <div class={'state-row ' + frame.status} role="status"><span class="status-light"></span>{stateLabel[frame.status]}</div>
       </section>
-      <p class="muted" style="margin-top: 12px">{stateDetail[frame.status]}</p>
-      {#if frame.time >= 25 && frame.status === 'amber' && frame.quality <= 0.35}
+      <p class="muted" style="margin-top: 12px">{mode === 'synthetic' ? 'Generated signal for testing only.' : stateDetail[frame.status]}</p>
+      {#if mode !== 'synthetic' && frame.time >= 25 && frame.status === 'amber' && frame.quality <= 0.35}
         <p class="muted">{mode === 'sonar' ? 'If the sonar signal remains weak, stop this session and try mattress mode.' : 'If the mattress signal remains weak, stop this session and try sonar mode.'}</p>
       {/if}
       <p class="muted mono" role="status">{remote}</p>
-      <Safety {emergency} compact />
+      {#if mode !== 'synthetic'}<Safety {emergency} compact />{/if}
       <div class="controls">
-        <button class="button primary" onclick={acknowledge}>I’m with them</button>
+        {#if mode === 'synthetic'}
+          <button class="button primary" onclick={() => fixtureStarted = true} disabled={fixtureStarted || shared && !sharedUp}>{fixtureFinished ? 'Gap test complete' : fixtureStarted ? 'Running gap test…' : 'Run gap test'}</button>
+        {/if}
+        <button class="button" class:primary={mode !== 'synthetic'} disabled={mode === 'synthetic' && frame.status !== 'red'} onclick={acknowledge}>{mode === 'synthetic' ? 'Acknowledge test' : 'I’m with them'}</button>
         <button class="button" onclick={finish}>Stop monitoring</button>
         {#if dim}<button class="button" onclick={undim}>Restore brightness</button>{/if}
       </div>
       {#if pair}
         <section class="pair-panel">
           <h2>Pair another phone</h2>
-          <p class="muted">Send the caretaker link to the person responsible. That phone can turn on notifications. Contact links are for escalation recipients.</p>
+          <p class="muted">{mode === 'synthetic' ? 'Open the caretaker link on a second device and enable notifications before running the gap test.' : 'Send the caretaker link to the person responsible. That phone can turn on notifications. Contact links are for escalation recipients.'}</p>
           <div class="controls">
             <a class="button" href={link('watch', pair.tokens.watch)} target="_blank" rel="noreferrer">Open caretaker link</a>
             <button class="button" onclick={() => pair && copy('watch', pair.tokens.watch)}>Copy caretaker link</button>
             <button class="button" onclick={() => pair && copy('contact', pair.tokens.contact)}>Copy contact link</button>
-            <button class="button" onclick={() => pair && copy('lab', pair.tokens.watch)}>Copy observer link</button>
+            {#if mode !== 'synthetic'}<button class="button" onclick={() => pair && copy('lab', pair.tokens.watch)}>Copy observer link</button>{/if}
           </div>
         </section>
       {/if}
-      <section class="lab-section">
+      {#if mode !== 'synthetic'}<section class="lab-section">
         <h2>Practice recording</h2>
         <p class="muted">Capture up to 15 minutes of projected signal for the Lab. Start the recording before the observer taps.</p>
         <div class="controls">
@@ -424,7 +459,7 @@
             {#if recordingSize}<button class="button" onclick={exportLab}>Export practice CSV</button>{/if}
           {/if}
         </div>
-      </section>
+      </section>{/if}
     </div>
   {/if}
   {#if error}<p class="error" role="alert">{error}</p>{/if}
