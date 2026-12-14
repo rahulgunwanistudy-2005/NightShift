@@ -1,0 +1,46 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`committed replays > matches the transition timeline of synthetic-rollover-and-hold.csv 1`] = `
+[
+  {
+    "reason": null,
+    "status": "warming",
+    "time": 0,
+  },
+  {
+    "reason": null,
+    "status": "green",
+    "time": 20,
+  },
+  {
+    "reason": null,
+    "status": "moving",
+    "time": 53.1,
+  },
+  {
+    "reason": null,
+    "status": "amber",
+    "time": 62.75,
+  },
+  {
+    "reason": null,
+    "status": "green",
+    "time": 66.35,
+  },
+  {
+    "reason": null,
+    "status": "amber",
+    "time": 92.45,
+  },
+  {
+    "reason": "gap",
+    "status": "red",
+    "time": 100.15,
+  },
+  {
+    "reason": null,
+    "status": "green",
+    "time": 106.35,
+  },
+]
+`;

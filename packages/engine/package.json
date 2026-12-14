@@ -1,0 +1,1 @@
+{"name":"@nightshift/engine","version":"0.1.0","private":true,"type":"module","exports":{".":"./src/engine.ts","./demod":"./src/demod.ts","./lab":"./src/lab.ts","./fixture":"./src/fixture.ts"}}

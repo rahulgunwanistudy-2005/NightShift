@@ -1,0 +1,17 @@
+{
+  "name": "nightshift",
+  "private": true,
+  "type": "module",
+  "workspaces": ["apps/web", "packages/engine"],
+  "engines": {"node": ">=24"},
+  "scripts": {
+    "dev": "npm run dev -w @nightshift/web",
+    "build": "npm run build -w @nightshift/web",
+    "check": "npm run check -w @nightshift/web && tsc -p packages/engine --noEmit",
+    "test": "vitest run",
+    "lint": "eslint packages/engine tools apps/web/src",
+    "replay": "node packages/engine/src/replay.ts",
+    "sweep": "node tools/sweep.ts"
+  },
+  "devDependencies": {"@typescript-eslint/parser":"8.75.0","eslint":"9.39.5","typescript":"6.0.3","vitest":"5.1.2","@types/node":"24.19.4"}
+}
