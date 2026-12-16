@@ -1,5 +1,9 @@
 # Nightshift
 
+- [Live practice app](https://nightshift-practice.onrender.com/)
+- [Synthetic replay](https://nightshift-practice.onrender.com/demo/)
+- [Source code](https://github.com/rahulgunwanistudy-2005/NightShift)
+
 ## Inspiration
 
 The National Institute on Alcohol Abuse and Alcoholism lists two quantitative signs of alcohol overdose: fewer than eight breaths per minute and gaps of at least ten seconds. University medical amnesty resources also describe the hesitation students face when deciding when to call for help. We wanted to make the behavior of a low-cost breathing signal monitor visible and testable, especially when its signal degrades.
@@ -52,17 +56,20 @@ Rahul Gunwani is the sole entrant. The project was developed with AI coding assi
 
 ## Gallery checklist
 
-- [ ] Red-state monitoring screenshot with synthetic or physical provenance visible.
+- [x] [Red-state monitor screenshot](docs/media/synthetic-monitor.jpg) from the first demo build, with the synthetic practice label visible.
 - [ ] Real caretaker push screenshot after the two-phone pass.
-- [x] Lab report graphic with synthetic dataset name visible.
-- [x] Rendered architecture diagram.
-- [x] Thumbnail with “10 s gap” and a synthetic replay label.
+- [x] [Lab report graphic](docs/media/synthetic-results.png) with synthetic dataset name visible.
+- [x] [Architecture diagram](docs/media/architecture.png).
+- [x] [Thumbnail](docs/media/thumbnail.png) with “10 s gap” and a synthetic replay label.
 
 ## Final checklist
 
-- [ ] Verify live links in a logged-out browser.
-- [ ] Verify the replay on desktop and mobile.
-- [x] Confirm remote CI passes. [Passing workflow](https://github.com/rahulgunwanistudy-2005/NightShift/actions/runs/49369621622).
+- [x] Open the public practice app and replay without signing in.
+- [x] Verify the desktop replay reaches the 10-second gap threshold.
+- [x] Pair a monitor and caretaker browser tab on the hosted app, run the synthetic gap test, acknowledge the alert, and end the session.
+- [ ] Verify the replay on a physical phone.
+- [ ] Verify Web Push delivery on a separate caretaker phone. The deployed API reports that Push is enabled.
+- [x] Confirm remote CI passes. [Redesign verification](https://github.com/rahulgunwanistudy-2005/NightShift/actions/runs/49715415720)
 - [x] Check the published source revision for credentials.
 - [x] Audit claims against sources and measured results.
 - [ ] Upload a public or unlisted video under three minutes and check the backup link.
