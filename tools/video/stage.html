@@ -1,0 +1,81 @@
+<!doctype html>
+<!--
+  stage.html - what record.mjs films. Two real browser windows of the app, served locally
+  (vite preview on :4173, the FastAPI server behind it). "single" shows one window large;
+  "pair" puts the monitor and the caretaker side by side, as two phones would be.
+  The pointer only marks where record.mjs clicks; the clicks themselves are real.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nightshift stage</title>
+<style>
+  @font-face { font-family: Plex; font-weight: 500; src: url(../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2); }
+  @font-face { font-family: Plex; font-weight: 600; src: url(../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2); }
+  @font-face { font-family: PlexMono; src: url(../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2); }
+  :root { --bg: #f7f9f4; --line: #d9e4d8; --text: #142a1f; --muted: #4b6255; --trace: #216744; --forest: #153d2a; }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1920px; height: 1080px; overflow: hidden; background: #e9efe6; font-family: Plex, sans-serif; color: var(--text); position: relative; }
+  .pane { position: absolute; top: 0; overflow: hidden; background: var(--bg); }
+  .pane header { height: 64px; display: flex; align-items: center; gap: 14px; padding: 0 28px; border-bottom: 1px solid var(--line); background: #fff; font-size: 24px; font-weight: 600; }
+  .pane header::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--trace); }
+  .pane header span { font: 400 19px PlexMono, monospace; color: var(--muted); margin-left: auto; }
+  .pane header.off::before { background: #a52e33; }
+  iframe { border: 0; transform-origin: 0 0; display: block; }
+  .closed { position: absolute; inset: 64px 0 0; display: none; place-content: center; text-align: center; color: var(--muted); font: 400 30px PlexMono, monospace; }
+  .closed.on { display: grid; }
+
+  /* single: one window, 1440x810 CSS pixels shown at 1920x1080 */
+  body.single #b { display: none; }
+  body.single #a { left: 0; width: 1920px; height: 1080px; }
+  body.single #a header { display: none; }
+  body.single #a iframe { width: 1440px; height: 810px; transform: scale(1.3333); }
+
+  /* pair: two windows, each 800 CSS pixels wide shown at 956 */
+  body.pair #a { left: 0; width: 956px; height: 1080px; }
+  body.pair #b { left: 964px; width: 956px; height: 1080px; }
+  body.pair iframe { width: 800px; height: 850px; transform: scale(1.195); }
+
+  #pointer { position: absolute; left: 960px; top: 1200px; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%;
+    background: rgba(21, 61, 42, 0.28); border: 3px solid rgba(21, 61, 42, 0.85); pointer-events: none; z-index: 5;
+    transition: left 0.45s ease-in-out, top 0.45s ease-in-out; }
+  #pointer.press { animation: press 0.4s ease-out; }
+  @keyframes press { 50% { transform: scale(0.7); background: rgba(21, 61, 42, 0.6); } }
+</style>
+</head>
+<body class="single">
+  <div class="pane" id="a">
+    <header id="a-head">Monitor phone<span id="a-note"></span></header>
+    <iframe id="a-frame" title="Nightshift window A" allow="autoplay; screen-wake-lock; clipboard-write"></iframe>
+    <div class="closed" id="a-closed">Monitor tab closed<br>without stopping</div>
+  </div>
+  <div class="pane" id="b">
+    <header id="b-head">Caretaker phone<span id="b-note"></span></header>
+    <iframe id="b-frame" title="Nightshift window B" allow="autoplay; clipboard-write"></iframe>
+  </div>
+  <div id="pointer"></div>
+<script>
+  window.stageLayout = (name) => { document.body.className = name; };
+  window.stageNote = (pane, text) => { document.getElementById(`${pane}-note`).textContent = text; };
+  window.stageClosed = (on) => {
+    document.getElementById('a-closed').classList.toggle('on', on);
+    document.getElementById('a-head').classList.toggle('off', on);
+    document.getElementById('a-frame').style.visibility = on ? 'hidden' : 'visible';
+  };
+  // (x, y) is a point Playwright reports for a control in window `pane`, before the window's
+  // scale is applied; scale it about the window's top-left corner.
+  window.stagePoint = (pane, x, y) => new Promise((done) => {
+    const frame = document.getElementById(`${pane}-frame`);
+    const r = frame.getBoundingClientRect();
+    const scale = r.width / frame.offsetWidth;
+    x = r.left + (x - r.left) * scale;
+    y = r.top + (y - r.top) * scale;
+    const p = document.getElementById('pointer');
+    p.style.left = `${x}px`;
+    p.style.top = `${y}px`;
+    setTimeout(() => { p.classList.remove('press'); void p.offsetWidth; p.classList.add('press'); done(); }, 500);
+  });
+  window.stageHidePointer = () => { document.getElementById('pointer').style.top = '1200px'; };
+</script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+[
+  {
+    "id": "title",
+    "slide": "title",
+    "say": "This is Nightshift, a research prototype for supervised adult practice. One phone turns breathing into a signal, and a second phone can follow it."
+  },
+  {
+    "id": "signs",
+    "slide": "signs",
+    "say": "NIAAA lists two signs of alcohol overdose that a signal can measure: fewer than eight breaths a minute, and gaps of ten seconds or more. If you suspect an overdose, call emergency services now, and stay with the person."
+  },
+  {
+    "id": "motion",
+    "video": "motion",
+    "tag": "Illustration · Wikimedia Commons, CC0, by Lcporschen · not a Nightshift recording",
+    "say": "Each breath moves the chest and belly a few millimetres. A phone's sonar or accelerometer turns that motion into a signal."
+  },
+  {
+    "id": "replay",
+    "clip": [
+      "replay+1.8",
+      "rollover"
+    ],
+    "say": "Everything from here is the real app, on a generated signal. The replay feeds it through the same engine used for live sensing."
+  },
+  {
+    "id": "rollover",
+    "clip": [
+      "rollover",
+      "rollover+10"
+    ],
+    "say": "A rollover. Movement swamps the trace, and the engine says so. It drops its timing, because movement never counts as a breath, and it doesn't turn red."
+  },
+  {
+    "id": "hold",
+    "clip": [
+      "hold",
+      "red-1"
+    ],
+    "say": "Then the breathing stops. Watch the gap since the last trusted breath. The engine waits ten full seconds."
+  },
+  {
+    "id": "red",
+    "clip": [
+      "red-1",
+      "red+5"
+    ],
+    "say": "Ten seconds: threshold crossed, 0.15 seconds past the mark."
+  },
+  {
+    "id": "pair",
+    "clip": [
+      "pair+1.5",
+      "gap"
+    ],
+    "say": "Now two phones, here as two browser windows talking to the real server. The monitor runs a synthetic test, and pairs a caretaker with a private link."
+  },
+  {
+    "id": "gap",
+    "clip": [
+      "gap",
+      "monitor-red-1"
+    ],
+    "say": "Run the gap test. The same generated pause plays on the monitor, and the caretaker sees each state as the server receives it."
+  },
+  {
+    "id": "gap-red",
+    "clip": [
+      "monitor-red-1",
+      "monitor-red+4"
+    ],
+    "say": "Threshold crossed on both. The server queues a caretaker alert."
+  },
+  {
+    "id": "ack",
+    "clip": [
+      "ack",
+      "ack+8.4"
+    ],
+    "say": "The caretaker acknowledges, and the server logs it. Without that, sixty seconds of fresh red would escalate to a contact alert."
+  },
+  {
+    "id": "offline",
+    "clip": [
+      "offline",
+      "offline+8"
+    ],
+    "say": "Now the monitor's tab closes without stopping the session. The server keeps watch for its heartbeat."
+  },
+  {
+    "id": "lost",
+    "clip": [
+      "disconnected-1.5",
+      "disconnected+8"
+    ],
+    "tag": "The take skips {skip} seconds ahead",
+    "say": "Thirty seconds of silence, and the server's watchdog marks the monitor lost. For a caretaker with notifications on, that queues a push."
+  },
+  {
+    "id": "how",
+    "slide": "how",
+    "say": "How it works: sonar plays a 19 kilohertz tone, and an audio worklet turns the echo into 20 samples a second. Raw audio never leaves the phone. The engine finds peaks, checks the rhythm with autocorrelation, and keeps a weak signal amber, not green."
+  },
+  {
+    "id": "tested",
+    "slide": "tested",
+    "say": "On a 126 second generated recording, it caught the hold, and the rollover never turned red. Our first white-noise test failed, showing green, then red. A coherence check and activity hysteresis fixed it: the same run now stays amber."
+  },
+  {
+    "id": "open",
+    "slide": "open",
+    "say": "Still open: sensing on real phones, push to a second phone, overnight runs, and anything clinical."
+  },
+  {
+    "id": "end",
+    "slide": "end",
+    "say": "Nightshift. A breathing signal that says when it can't be trusted."
+  }
+]

@@ -1,0 +1,195 @@
+<!doctype html>
+<!--
+  slides.html - the video's slides, one per #id, each 1920x1080 (the thumbnail is 1200x800).
+  render-slides.mjs screenshots them. Colours and type follow the app: apps/web/src/lib/nightshift.css.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nightshift slides</title>
+<style>
+  @font-face { font-family: Plex; font-weight: 400; src: url(../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2); }
+  @font-face { font-family: Plex; font-weight: 500; src: url(../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2); }
+  @font-face { font-family: Plex; font-weight: 600; src: url(../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2); }
+  @font-face { font-family: PlexMono; font-weight: 400; src: url(../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2); }
+  @font-face { font-family: PlexMono; font-weight: 500; src: url(../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2); }
+
+  :root {
+    --bg: #f7f9f4; --panel: #fff; --text: #142a1f; --muted: #4b6255; --line: #d9e4d8; --strong-line: #a8beac;
+    --trace: #216744; --forest: #153d2a; --mint: #dceddc; --amber: #795119; --red: #a52e33;
+    --display: Georgia, 'Times New Roman', serif; --mono: PlexMono, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 400 38px/1.35 Plex, sans-serif; -webkit-font-smoothing: antialiased; }
+  section { display: none; width: 1920px; height: 1080px; padding: 120px 170px 150px; position: relative; overflow: hidden; }
+  section:target { display: flex; flex-direction: column; }
+  h1, h2 { font-family: var(--display); font-weight: 400; letter-spacing: -0.035em; }
+  h1 { font-size: 200px; line-height: 0.95; }
+  h2 { font-size: 92px; line-height: 1.02; max-width: 1500px; }
+  .eyebrow { font-size: 30px; font-weight: 600; color: var(--trace); margin-bottom: 26px; }
+  .muted { color: var(--muted); }
+  .mono { font-family: var(--mono); }
+  .wordmark { display: inline-flex; align-items: center; gap: 22px; font-weight: 600; letter-spacing: -0.05em; }
+  .wordmark i { display: block; border-radius: 20%; background: var(--forest) url(../../apps/web/static/icon-192.png) center / cover; }
+  .label { display: inline-flex; align-items: center; gap: 14px; font: 500 26px var(--mono); color: var(--muted); border: 2px solid var(--line); background: var(--panel); border-radius: 999px; padding: 10px 24px; }
+  .label::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--trace); }
+
+  /* Title and end. */
+  #title, #end { justify-content: center; background: radial-gradient(ellipse at 70% 40%, #e4f0e2, var(--bg) 70%); }
+  #title .wordmark, #end .wordmark { font-size: 150px; }
+  #title .wordmark i, #end .wordmark i { width: 150px; height: 150px; }
+  #title .pitch { font-family: var(--display); font-size: 72px; line-height: 1.1; letter-spacing: -0.03em; max-width: 1300px; margin-top: 54px; }
+  #title .scope { margin-top: 60px; font-size: 34px; color: var(--muted); max-width: 1250px; }
+  .trace-art { position: absolute; right: 0; bottom: 0; width: 100%; height: 300px; opacity: 0.9; }
+
+  /* The two warning signs. */
+  .signs { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; margin-top: 70px; }
+  .sign { background: var(--panel); border: 2px solid var(--line); border-radius: 26px; padding: 44px 50px; }
+  .sign strong { display: block; font: 400 150px/1 var(--display); letter-spacing: -0.04em; color: var(--forest); }
+  .sign strong small { font: 500 46px var(--mono); letter-spacing: 0; color: var(--muted); margin-left: 12px; }
+  .sign span { display: block; margin-top: 18px; font-size: 36px; }
+  .source { margin-top: 26px; font-size: 26px; color: var(--muted); }
+  .call { margin-top: auto; background: #fbe9e9; border: 2px solid #ecc5c6; color: var(--red); border-radius: 22px; padding: 30px 44px; font-size: 38px; }
+  .call b { font-weight: 600; }
+
+  /* How it works. */
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 70px; align-items: stretch; }
+  .step { position: relative; background: var(--panel); border: 2px solid var(--line); border-radius: 22px; padding: 32px 34px; margin-right: 54px; }
+  .step:last-child { margin-right: 0; }
+  .step:not(:last-child)::after { content: ""; position: absolute; right: -46px; top: 50%; border: 16px solid transparent; border-left: 24px solid var(--strong-line); border-right: 0; transform: translateY(-50%); }
+  .step b { display: block; font-size: 38px; font-weight: 600; margin-bottom: 12px; }
+  .step span { display: block; font-size: 28px; line-height: 1.35; color: var(--muted); }
+  .step .mono { font-size: 26px; color: var(--trace); }
+  .facts { margin-top: 64px; display: grid; grid-template-columns: 1fr 1fr; gap: 26px 70px; font-size: 32px; }
+  .facts li { list-style: none; padding-left: 30px; border-left: 4px solid var(--strong-line); }
+
+  /* Tested. */
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 56px; background: var(--panel); border: 2px solid var(--line); border-radius: 26px; overflow: hidden; }
+  .metric { padding: 34px 44px; border-right: 2px solid var(--line); border-bottom: 2px solid var(--line); }
+  .metric:nth-child(3n) { border-right: 0; }
+  .metric:nth-child(n+4) { border-bottom: 0; }
+  .metric span { display: block; font-size: 28px; color: var(--muted); }
+  .metric strong { display: block; font: 500 84px/1.15 var(--mono); letter-spacing: -0.02em; }
+  .fix { margin-top: 44px; display: grid; grid-template-columns: 1fr 1fr; gap: 50px; font-size: 31px; }
+  .fix div { border-top: 4px solid var(--strong-line); padding-top: 18px; }
+  .fix div:first-child { border-color: var(--amber); }
+  .fix b { display: block; font-size: 34px; margin-bottom: 6px; }
+
+  /* Still open. */
+  .open { list-style: none; padding: 0; margin-top: 48px; display: grid; gap: 0; max-width: 1580px; }
+  .open li { display: grid; grid-template-columns: 1fr 280px; align-items: center; border-top: 2px solid var(--line); padding: 20px 0; font-size: 36px; }
+  #open h2, #signs h2 { max-width: none; font-size: 84px; }
+  .open li:last-child { border-bottom: 2px solid var(--line); }
+  .open em { font: 500 28px var(--mono); font-style: normal; color: var(--amber); text-align: right; }
+  .open em.done { color: var(--trace); }
+
+  /* End card. */
+  #end .pitch { font-family: var(--display); font-size: 70px; letter-spacing: -0.03em; margin-top: 46px; }
+  #end .links { margin-top: 70px; font: 400 34px/1.6 var(--mono); color: var(--forest); }
+  #end .credits { margin-top: 50px; font-size: 26px; color: var(--muted); max-width: 1400px; }
+  #end .call { margin-top: 46px; align-self: flex-start; }
+
+  /* The Devpost thumbnail, 3:2. */
+  #thumb { width: 1200px; height: 800px; padding: 80px 90px; justify-content: center; background: radial-gradient(ellipse at 70% 40%, #e4f0e2, var(--bg) 70%); }
+  #thumb .wordmark { font-size: 96px; }
+  #thumb .wordmark i { width: 96px; height: 96px; }
+  #thumb .big { font: 400 170px/1 var(--display); letter-spacing: -0.04em; color: var(--red); margin-top: 40px; }
+  #thumb .big small { font: 500 40px var(--mono); color: var(--muted); letter-spacing: 0; }
+  #thumb .label { margin-top: 40px; align-self: flex-start; }
+  #thumb .trace-art { height: 230px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- Regular breaths, a rollover burst, a few more breaths, then a flat pause: the replay's own shape. -->
+    <symbol id="trace" viewBox="0 0 1920 300" preserveAspectRatio="none">
+      <path d="M0 170 C60 90 100 90 160 170 S260 250 320 170 S420 90 480 170 S580 250 640 170 L655 120 L668 240 L680 90 L694 230 L706 140 L720 200 L735 170 C795 90 835 90 895 170 S995 250 1055 170 S1155 90 1215 170 S1300 250 1340 200 L1920 200"
+        fill="none" stroke="#216744" stroke-width="5" stroke-linejoin="round" />
+      <path d="M1340 200 L1920 200" stroke="#a52e33" stroke-width="5" stroke-dasharray="14 12" />
+    </symbol>
+  </defs>
+</svg>
+
+<section id="title">
+  <span class="wordmark"><i></i>Nightshift</span>
+  <p class="pitch">Turn a phone into a breathing signal you can watch, test, and share with a caretaker.</p>
+  <p class="scope">A research prototype for supervised adult practice. Not a medical device.</p>
+  <svg class="trace-art" aria-hidden="true"><use href="#trace" /></svg>
+</section>
+
+<section id="signs">
+  <p class="eyebrow">Two published warning signs of alcohol overdose</p>
+  <h2>Nightshift turns both into threshold rules.</h2>
+  <div class="signs">
+    <div class="sign"><strong>&lt; 8<small>breaths/min</small></strong><span>Slow breathing: the rate rule, after a full minute of signal</span></div>
+    <div class="sign"><strong>10 s<small>or more</small></strong><span>Gaps between breaths: the gap rule, from the last trusted breath</span></div>
+  </div>
+  <p class="source">Source: National Institute on Alcohol Abuse and Alcoholism</p>
+  <p class="call"><b>Suspect an overdose? Call emergency services now</b> and stay with the person.</p>
+</section>
+
+<section id="how">
+  <p class="eyebrow">How it works</p>
+  <h2>One engine, from sensor to caretaker.</h2>
+  <div class="flow">
+    <div class="step"><b>Sense</b><span class="mono">19 kHz sonar</span><span>or mattress motion from the accelerometer</span></div>
+    <div class="step"><b>Demodulate</b><span class="mono">AudioWorklet</span><span>echo to 20 Hz I/Q samples. Raw audio stays on the phone.</span></div>
+    <div class="step"><b>Decide</b><span class="mono">Web Worker</span><span>peaks with hysteresis, autocorrelation, gap and rate rules</span></div>
+    <div class="step"><b>Share</b><span class="mono">FastAPI · PostgreSQL</span><span>state, heartbeat, an alert outbox, Web Push</span></div>
+  </div>
+  <ul class="facts">
+    <li>A 5 mm chest movement turns the echo's phase by about 3.5 radians</li>
+    <li>Movement wipes the timing reference. It never counts as a breath</li>
+    <li>Noise or a weak signal keeps the state amber, not green</li>
+    <li>Contact alert after 60 s of unacknowledged red; watchdog after 30 s of silence</li>
+  </ul>
+</section>
+
+<section id="tested">
+  <p class="eyebrow">Measured on a 126-second generated signal</p>
+  <h2>What we tested, and what changed.</h2>
+  <div class="metrics">
+    <div class="metric"><span>Holds detected</span><strong>1/1</strong></div>
+    <div class="metric"><span>Delay past the 10 s mark</span><strong>0.15 s</strong></div>
+    <div class="metric"><span>Rollovers that turned red</span><strong>0/1</strong></div>
+    <div class="metric"><span>Peak precision</span><strong>95.0%</strong></div>
+    <div class="metric"><span>Peak recall</span><strong>90.5%</strong></div>
+    <div class="metric"><span>Rate error</span><strong>2 /min</strong></div>
+  </div>
+  <div class="fix">
+    <div><b>Failed</b>Our first white-noise run showed green and red. Smoothed noise looked periodic.</div>
+    <div><b>Changed</b>A signal-coherence check and activity hysteresis. The same run now stays amber.</div>
+  </div>
+</section>
+
+<section id="open">
+  <p class="eyebrow">Honest status</p>
+  <h2>Shown in software. Still to measure on phones.</h2>
+  <ul class="open">
+    <li>Engine, replay, alert ladder and watchdog: 15 Vitest and 9 pytest checks in CI<em class="done">passing</em></li>
+    <li>Hosted monitor and caretaker, synthetic gap and acknowledgment<em class="done">verified</em></li>
+    <li>Sonar and mattress sensing on real phones<em>pending</em></li>
+    <li>Push delivery to a separate caretaker phone<em>pending</em></li>
+    <li>Overnight runs, handset battery, any clinical performance<em>not measured</em></li>
+  </ul>
+</section>
+
+<section id="end">
+  <span class="wordmark"><i></i>Nightshift</span>
+  <p class="pitch">A breathing signal that says when it can't be trusted.</p>
+  <p class="links">nightshift-practice.onrender.com<br>github.com/rahulgunwanistudy-2005/NightShift</p>
+  <p class="credits">Prior work: University of Washington Second Chance, Sleep as Android sonar. Warning signs: NIAAA. Research prototype for supervised adult practice.</p>
+  <p class="call"><b>Suspect an overdose? Call emergency services now.</b></p>
+</section>
+
+<section id="thumb">
+  <span class="wordmark"><i></i>Nightshift</span>
+  <p class="big">10 s gap <small>threshold crossed</small></p>
+  <span class="label">Synthetic replay · research prototype</span>
+  <svg class="trace-art" aria-hidden="true"><use href="#trace" /></svg>
+</section>
+
+</body>
+</html>
