@@ -9,7 +9,7 @@
   let height = $state(0);
   let ready = $state(false);
   let scale = 1;
-  const colors: Record<string, string> = { green: '#7cf29a', red: '#ff4d3d', amber: '#f5b94a', moving: '#f5b94a', warming: '#94a39a' };
+  const colors: Record<string, string> = { green: '#237448', red: '#b82f32', amber: '#936012', moving: '#936012', warming: '#65786e' };
 
   onMount(() => {
     const resize = new ResizeObserver(([entry]) => {
@@ -39,7 +39,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     ctx.lineWidth = 1;
-    ctx.strokeStyle = '#182421';
+    ctx.strokeStyle = '#dce8dd';
     ctx.beginPath();
     const columns = w < 520 ? 8 : 14;
     for (let i = 1; i < columns; i++) {
@@ -55,8 +55,9 @@
     const magnitudes = samples.map(Math.abs).sort((a, b) => a - b);
     const target = magnitudes[Math.floor(samples.length * 0.92)];
     if (target > 1e-9 && active !== 'red') scale = Math.max(target, scale * 0.93);
-    ctx.strokeStyle = colors[active] ?? colors.green;
-    ctx.lineWidth = 1.8;
+    const lineColor = colors[active] ?? colors.green;
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 2;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -70,6 +71,14 @@
       else ctx.lineTo(x, y);
     }
     ctx.stroke();
+    const area = ctx.createLinearGradient(0, 0, 0, h);
+    area.addColorStop(0, lineColor + '30');
+    area.addColorStop(1, lineColor + '03');
+    ctx.lineTo(w, h);
+    ctx.lineTo(start * w, h);
+    ctx.closePath();
+    ctx.fillStyle = area;
+    ctx.fill();
   });
 </script>
 
